@@ -5,12 +5,55 @@ import (
 	"net"
 	"sort"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
 	"github.com/fecailabs/sonar/internal/probe"
 	"github.com/fecailabs/sonar/internal/target"
 )
+
+var discoveryPorts = []int{80, 443, 22, 3389, 445}
+
+func Discover(hosts []target.Host, timeout time.Duration, concurrency int) []target.Host {
+	if concurrency < 1 {
+		concurrency = 1
+	}
+	semaphore := make(chan struct{}, concurrency)
+	up := make([]bool, len(hosts))
+	var waitGroup sync.WaitGroup
+	for index := range hosts {
+		waitGroup.Add(1)
+		semaphore <- struct{}{}
+		go func(position int) {
+			defer waitGroup.Done()
+			defer func() { <-semaphore }()
+			up[position] = alive(hosts[position].IP, timeout)
+		}(index)
+	}
+	waitGroup.Wait()
+	var live []target.Host
+	for index, host := range hosts {
+		if up[index] {
+			live = append(live, host)
+		}
+	}
+	return live
+}
+
+func alive(ip string, timeout time.Duration) bool {
+	for _, port := range discoveryPorts {
+		conn, err := net.DialTimeout("tcp", net.JoinHostPort(ip, strconv.Itoa(port)), timeout)
+		if err == nil {
+			conn.Close()
+			return true
+		}
+		if strings.Contains(err.Error(), "refused") {
+			return true
+		}
+	}
+	return false
+}
 
 type Result struct {
 	Host    string        `json:"host"`

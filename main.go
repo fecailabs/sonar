@@ -53,6 +53,35 @@ func main() {
 		fmt.Fprintln(os.Stderr, "error: no target resolved")
 		os.Exit(2)
 	}
+	timeout := time.Duration(config.Timeout) * time.Millisecond
+	if config.Ping || config.PingOnly {
+		hosts = scan.Discover(hosts, timeout, config.Concurrency)
+		if !config.Quiet {
+			fmt.Fprintf(os.Stderr, "[*] %d host(s) up\n", len(hosts))
+		}
+	}
+
+	if config.PingOnly {
+		writer := os.Stdout
+		if config.Output != "" {
+			file, createErr := os.Create(config.Output)
+			if createErr != nil {
+				fmt.Fprintf(os.Stderr, "error: %v\n", createErr)
+				os.Exit(1)
+			}
+			defer file.Close()
+			writer = file
+		}
+		for _, host := range hosts {
+			if host.Label != host.IP {
+				fmt.Fprintf(writer, "%s (%s)\n", host.IP, host.Label)
+			} else {
+				fmt.Fprintln(writer, host.IP)
+			}
+		}
+		return
+	}
+
 	if !config.Quiet {
 		fmt.Fprintf(os.Stderr, "[*] scanning %d host(s) x %d port(s)\n", len(hosts), len(portList))
 	}
@@ -60,7 +89,7 @@ func main() {
 	results := scan.Run(context.Background(), hosts, scan.Options{
 		Ports:       portList,
 		Concurrency: config.Concurrency,
-		Timeout:     time.Duration(config.Timeout) * time.Millisecond,
+		Timeout:     timeout,
 		Rate:        config.Rate,
 		Detect:      !config.NoDetect,
 	})
