@@ -56,18 +56,44 @@ Ports only, no service detection:
 sonar 10.0.0.5 --no-detect
 ```
 
+Read targets from a file, skip out-of-scope hosts:
+
+```bash
+sonar -iL scope.txt --exclude 10.0.0.1,10.0.0.0/30 --exclude-file ooscope.txt
+```
+
+Find live hosts across a range before scanning, or only list them:
+
+```bash
+sonar 10.0.0.0/24 --ping
+sonar 10.0.0.0/24 --ping-only
+```
+
+Emit nmap-compatible XML to feed other tools (`db_import`, `searchsploit --nmap`, quarry):
+
+```bash
+sonar scanme.nmap.org --xml -o scan.xml
+```
+
 ## Options
 
 | Option | Description |
 |--------|-------------|
 | `TARGET...` | Hosts, IP addresses or CIDR ranges |
+| `-iL <FILE>` | Read targets from a file, one per line |
+| `--exclude <LIST>` | Comma-separated hosts, IPs or CIDRs to exclude |
+| `--exclude-file <FILE>` | Read exclusions from a file, one per line |
 | `-p <SPEC>` | Ports: list, ranges, `top` or `all` (default: top ports) |
 | `--top <N>` | Number of top ports when no explicit list is given (default: 100) |
 | `-c <N>` | Concurrent connections (default: 500) |
 | `-t <MS>` | Connection timeout in milliseconds (default: 1500) |
 | `-r <N>` | Connections per second, 0 disables throttling |
 | `--no-detect` | Skip service and version detection |
+| `--ping` | Discover live hosts first and scan only those |
+| `--ping-only` | Only discover live hosts, do not scan ports |
 | `-json` | Write results as JSON |
+| `--xml` | Write results as nmap-compatible XML |
+| `--grep` | Write results in grepable format |
 | `-o <FILE>` | Write output to a file |
 | `-nc` | Disable coloured output |
 | `-q` | Suppress the banner |
