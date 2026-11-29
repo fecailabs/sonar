@@ -21,3 +21,15 @@ func TestResolveLiteralIP(t *testing.T) {
 		t.Fatalf("unexpected: %+v", hosts)
 	}
 }
+
+func TestResolveWithExclude(t *testing.T) {
+	hosts := ResolveWith([]string{"127.0.0.0/29"}, []string{"127.0.0.2"})
+	for _, host := range hosts {
+		if host.IP == "127.0.0.2" {
+			t.Fatalf("excluded IP present: %+v", hosts)
+		}
+	}
+	if len(hosts) == 0 {
+		t.Fatal("expected some hosts")
+	}
+}

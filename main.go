@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/fecailabs/sonar/internal/banner"
@@ -32,7 +33,9 @@ func main() {
 		fmt.Fprintln(os.Stderr, banner.Render(version, color))
 	}
 
-	if len(config.Targets) == 0 {
+	targets := append([]string{}, config.Targets...)
+	targets = append(targets, readLines(config.List)...)
+	if len(targets) == 0 {
 		fmt.Fprintln(os.Stderr, "error: provide at least one target (host, IP or CIDR)")
 		os.Exit(2)
 	}
@@ -43,7 +46,9 @@ func main() {
 		os.Exit(2)
 	}
 
-	hosts := target.Resolve(config.Targets)
+	excludes := splitComma(config.Exclude)
+	excludes = append(excludes, readLines(config.ExcludeFile)...)
+	hosts := target.ResolveWith(targets, excludes)
 	if len(hosts) == 0 {
 		fmt.Fprintln(os.Stderr, "error: no target resolved")
 		os.Exit(2)
@@ -79,4 +84,34 @@ func main() {
 		return
 	}
 	output.PrintNormal(writer, results, color && config.Output == "")
+}
+
+func readLines(path string) []string {
+	if path == "" {
+		return nil
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+		os.Exit(1)
+	}
+	var out []string
+	for _, line := range strings.Split(string(data), "\n") {
+		line = strings.TrimSpace(line)
+		if line != "" && !strings.HasPrefix(line, "#") {
+			out = append(out, line)
+		}
+	}
+	return out
+}
+
+func splitComma(spec string) []string {
+	var out []string
+	for _, part := range strings.Split(spec, ",") {
+		part = strings.TrimSpace(part)
+		if part != "" {
+			out = append(out, part)
+		}
+	}
+	return out
 }

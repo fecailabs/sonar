@@ -11,11 +11,21 @@ type Host struct {
 }
 
 func Resolve(args []string) []Host {
+	return ResolveWith(args, nil)
+}
+
+func ResolveWith(args, excludes []string) []Host {
+	excluded := make(map[string]bool)
+	for _, entry := range excludes {
+		for _, ip := range expand(entry) {
+			excluded[ip] = true
+		}
+	}
 	seen := make(map[string]bool)
 	var hosts []Host
 	add := func(label, ip string) {
 		key := label + "|" + ip
-		if ip == "" || seen[key] {
+		if ip == "" || excluded[ip] || seen[key] {
 			return
 		}
 		seen[key] = true
@@ -41,6 +51,20 @@ func Resolve(args []string) []Host {
 		}
 	}
 	return hosts
+}
+
+func expand(raw string) []string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return nil
+	}
+	if strings.Contains(raw, "/") {
+		return expandCIDR(raw)
+	}
+	if net.ParseIP(raw) != nil {
+		return []string{raw}
+	}
+	return lookup(raw)
 }
 
 func expandCIDR(cidr string) []string {
