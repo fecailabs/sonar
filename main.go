@@ -105,14 +105,21 @@ func main() {
 		writer = file
 	}
 
-	if config.JSON {
-		if writeErr := output.WriteJSON(writer, results); writeErr != nil {
-			fmt.Fprintf(os.Stderr, "error: %v\n", writeErr)
-			os.Exit(1)
-		}
-		return
+	var writeErr error
+	switch {
+	case config.JSON:
+		writeErr = output.WriteJSON(writer, results)
+	case config.XML:
+		writeErr = output.WriteXML(writer, results)
+	case config.Grep:
+		writeErr = output.WriteGrepable(writer, results)
+	default:
+		output.PrintNormal(writer, results, color && config.Output == "")
 	}
-	output.PrintNormal(writer, results, color && config.Output == "")
+	if writeErr != nil {
+		fmt.Fprintf(os.Stderr, "error: %v\n", writeErr)
+		os.Exit(1)
+	}
 }
 
 func readLines(path string) []string {
