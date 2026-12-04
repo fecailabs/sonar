@@ -92,6 +92,7 @@ func main() {
 		Timeout:     timeout,
 		Rate:        config.Rate,
 		Detect:      !config.NoDetect,
+		StatePath:   config.Resume,
 	})
 
 	writer := os.Stdout

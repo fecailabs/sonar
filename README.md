@@ -88,6 +88,7 @@ sonar scanme.nmap.org --xml -o scan.xml
 | `-c <N>` | Concurrent connections (default: 500) |
 | `-t <MS>` | Connection timeout in milliseconds (default: 1500) |
 | `-r <N>` | Connections per second, 0 disables throttling |
+| `--resume <FILE>` | Record progress to a state file and skip already-scanned work on re-run |
 | `--no-detect` | Skip service and version detection |
 | `--ping` | Discover live hosts first and scan only those |
 | `--ping-only` | Only discover live hosts, do not scan ports |

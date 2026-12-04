@@ -68,6 +68,7 @@ type Options struct {
 	Timeout     time.Duration
 	Rate        int
 	Detect      bool
+	StatePath   string
 }
 
 type job struct {
@@ -88,10 +89,20 @@ func Run(ctx context.Context, hosts []target.Host, options Options) []Result {
 
 	var mutex sync.Mutex
 	var results []Result
+	done := make(map[string]bool)
+	var store *stateStore
+	if options.StatePath != "" {
+		done, results = loadState(options.StatePath)
+		store = newStateStore(options.StatePath)
+		defer store.close()
+	}
 	var waitGroup sync.WaitGroup
 
 	for _, host := range hosts {
 		for _, port := range options.Ports {
+			if done[probeKey(host.IP, port)] {
+				continue
+			}
 			waitGroup.Add(1)
 			semaphore <- struct{}{}
 			go func(current job) {
@@ -100,15 +111,17 @@ func Run(ctx context.Context, hosts []target.Host, options Options) []Result {
 				if delay > 0 {
 					time.Sleep(delay)
 				}
-				if !dial(current.host.IP, current.port, options.Timeout) {
+				open := dial(current.host.IP, current.port, options.Timeout)
+				var service probe.Service
+				if open && options.Detect {
+					service = probe.Detect(current.host.IP, current.port, options.Timeout)
+				}
+				store.record(current.host.Label, current.host.IP, current.port, open, service)
+				if !open {
 					return
 				}
-				result := Result{Host: current.host.Label, IP: current.host.IP, Port: current.port}
-				if options.Detect {
-					result.Service = probe.Detect(current.host.IP, current.port, options.Timeout)
-				}
 				mutex.Lock()
-				results = append(results, result)
+				results = append(results, Result{Host: current.host.Label, IP: current.host.IP, Port: current.port, Service: service})
 				mutex.Unlock()
 			}(job{host: host, port: port})
 		}

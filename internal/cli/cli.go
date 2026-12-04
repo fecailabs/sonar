@@ -11,6 +11,7 @@ type Config struct {
 	Exclude     string
 	ExcludeFile string
 	PortSpec    string
+	Resume      string
 	Top         int
 	Concurrency int
 	Timeout     int
@@ -38,6 +39,7 @@ func Parse(args []string) (*Config, error) {
 	set.IntVar(&config.Concurrency, "c", 500, "number of concurrent connections")
 	set.IntVar(&config.Timeout, "t", 1500, "connection timeout in milliseconds")
 	set.IntVar(&config.Rate, "r", 0, "connections per second, 0 disables throttling")
+	set.StringVar(&config.Resume, "resume", "", "state file to record progress and resume an interrupted scan")
 	set.BoolVar(&config.NoDetect, "no-detect", false, "skip service and version detection")
 	set.BoolVar(&config.Ping, "ping", false, "discover live hosts first and scan only those")
 	set.BoolVar(&config.PingOnly, "ping-only", false, "only discover live hosts, do not scan ports")
@@ -60,7 +62,7 @@ func Parse(args []string) (*Config, error) {
 func partition(args []string) ([]string, []string) {
 	valueFlags := map[string]bool{
 		"p": true, "top": true, "c": true, "t": true, "r": true, "o": true,
-		"iL": true, "exclude": true, "exclude-file": true,
+		"iL": true, "exclude": true, "exclude-file": true, "resume": true,
 	}
 	var flagArgs []string
 	var targets []string
